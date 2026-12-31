@@ -1,1 +1,193 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Milk Pasteurization SCADA</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101827;color:#e7edf5;
+font-family:Arial,sans-serif;padding:16px}
+h2{color:#55c8f2}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.card{background:#202d40;padding:16px;border-radius:12px}
+.value{font-size:27px;font-weight:bold;margin:8px 0}
+small{color:#aab8ca}
+button{border:0;padding:12px;border-radius:8px;
+margin:5px 2px;font-weight:bold}
+.start{background:#21b875;color:white}
+.stop{background:#e6a23c;color:#111}
+.emergency{background:#e33;color:white}
+.fault{background:#8d73d5;color:white}
+.status{color:#4ee49b;font-weight:bold}
+#alarm{color:#ff6b6b;font-weight:bold}
+.bar{height:9px;background:#3b4b60;border-radius:8px}
+.fill{height:9px;background:#25c88a;width:0%;
+border-radius:8px}
+@media(max-width:400px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<h2>DAIRY PLANT SCADA</h2>
+<p>HTST Milk Pasteurization Simulation</p>
+<p>System: <span id="system" class="status">STOPPED</span></p>
+
+<div class="grid">
+<div class="card">
+<small>Milk Temperature</small>
+<div class="value"><span id="temp">25</span> °C</div>
+<div class="bar"><div id="heatbar" class="fill"></div></div>
+</div>
+
+<div class="card">
+<small>Flow Rate</small>
+<div class="value"><span id="flow">0</span> L/min</div>
+</div>
+
+<div class="card">
+<small>Holding Timer</small>
+<div class="value"><span id="timer">0</span> sec</div>
+<small>Target: 15 seconds</small>
+</div>
+
+<div class="card">
+<small>Product Tank</small>
+<div class="value"><span id="tank">0</span> %</div>
+<div class="bar"><div id="tankbar" class="fill"></div></div>
+</div>
+
+<div class="card">
+<small>Feed Pump</small>
+<div class="value" id="pump">OFF</div>
+</div>
+
+<div class="card">
+<small>Diversion Valve</small>
+<div class="value" id="valve">DIVERT</div>
+</div>
+
+<div class="card">
+<small>Cooling Temperature</small>
+<div class="value"><span id="cool">25</span> °C</div>
+</div>
+
+<div class="card">
+<small>Process State</small>
+<div class="value" id="phase">IDLE</div>
+</div>
+</div>
+
+<h3>Operator Controls</h3>
+<button class="start" onclick="start()">START</button>
+<button class="stop" onclick="stop()">STOP</button>
+<button class="emergency" onclick="emergency()">EMERGENCY STOP</button>
+<button class="fault" onclick="fault()">TEST LOW TEMP</button>
+
+<h3>Alarm Panel</h3>
+<div class="card" id="alarm">No active alarms</div>
+
+<p><small>Educational simulation only. Not for real food processing.</small></p>
+
+<script>
+let running=false;
+let emergencyActive=false;
+let temperature=25;
+let cooling=25;
+let holding=0;
+let tank=0;
+let phase="IDLE";
+let lowFault=false;
+let alarm="No active alarms";
+
+function start(){
+ if(emergencyActive)return;
+ running=true;
+ phase="HEATING";
+ alarm="System running";
+}
+
+function stop(){
+ running=false;
+ phase="IDLE";
+ holding=0;
+ lowFault=false;
+ alarm="Process stopped";
+}
+
+function emergency(){
+ running=false;
+ emergencyActive=true;
+ phase="EMERGENCY";
+ alarm="EMERGENCY STOP ACTIVE";
+}
+
+function fault(){
+ if(running){
+ lowFault=true;
+ alarm="LOW TEMPERATURE - DIVERTING MILK";
+ }
+}
+
+function reset(){
+ if(emergencyActive){
+ emergencyActive=false;
+ lowFault=false;
+ running=false;
+ temperature=25;
+ cooling=25;
+ holding=0;
+ tank=0;
+ phase="IDLE";
+ alarm="System reset";
+ }
+}
+
+document.addEventListener("keydown",e=>{
+ if(e.key==="r"||e.key==="R")reset();
+});
+
+function update(){
+ if(running && !emergencyActive){
+   if(lowFault){
+     temperature=Math.max(25,temperature-2);
+     phase="DIVERTING";
+     holding=0;
+   }else if(temperature<72){
+     temperature=Math.min(72,temperature+1.2);
+     phase="HEATING";
+   }else if(holding<15){
+     holding++;
+     phase="HOLDING";
+   }else{
+     phase="COOLING";
+     cooling=Math.min(5,cooling+0.5);
+     tank=Math.min(100,tank+0.5);
+   }
+ }
+
+ document.getElementById("temp").textContent=temperature.toFixed(1);
+ document.getElementById("cool").textContent=cooling.toFixed(1);
+ document.getElementById("timer").textContent=holding;
+ document.getElementById("tank").textContent=tank.toFixed(1);
+ document.getElementById("flow").textContent=
+ running&&!emergencyActive&&!lowFault?10:0;
+ document.getElementById("pump").textContent=
+ running&&!emergencyActive?"ON":"OFF";
+ document.getElementById("valve").textContent=
+ temperature>=72&&!lowFault&&holding>=15?"PRODUCT":"DIVERT";
+ document.getElementById("phase").textContent=phase;
+ document.getElementById("system").textContent=
+ emergencyActive?"EMERGENCY":running?"RUNNING":"STOPPED";
+ document.getElementById("alarm").textContent=alarm;
+ document.getElementById("heatbar").style.width=
+ Math.min(100,temperature/85*100)+"%";
+ document.getElementById("tankbar").style.width=tank+"%";
+}
+setInterval(update,1000);
+update();
+</script>
+</body>
+</html>
+
