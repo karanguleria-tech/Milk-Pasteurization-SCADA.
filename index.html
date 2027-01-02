@@ -353,7 +353,7 @@ function tick(){
   // Press RESET to clear the injected fault.
   flow=lowFlowFault?5:10;
  }
-
+ if(!running||emergency) flow=0;
  render();
 }
 
