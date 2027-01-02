@@ -1,85 +1,73 @@
 
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Milk Pasteurization SCADA</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Milk Pasteurization SCADA - PLC Simulation</title>
 <style>
 *{box-sizing:border-box}
 body{
- margin:0;background:#0b1423;color:#eaf2ff;
- font-family:Arial,sans-serif;padding:14px
+ margin:0;padding:14px;background:#0b1423;color:#eaf2ff;
+ font-family:Arial,sans-serif
 }
-header{
- background:#142b48;padding:17px;border-radius:12px;
- border-left:4px solid #28a9ef
+main{max-width:1050px;margin:auto}
+header,.card{
+ background:#17263a;border:1px solid #30445e;
+ border-radius:12px;padding:15px;margin-bottom:12px
 }
-h1{font-size:21px;margin:0 0 7px}
-h2{font-size:16px;color:#68c9ff;margin:20px 0 10px}
-small{color:#9eafc6}
+header{border-left:5px solid #24b8ed;background:#142b48}
+h1{font-size:21px;margin:0 0 8px}
+h2{font-size:16px;color:#69caff;margin:20px 0 10px}
+small,.muted{color:#a5b7cd}
 .status{
- display:inline-block;padding:7px 12px;border-radius:20px;
- background:#253b51;color:#a8c5dc;font-size:12px;font-weight:bold
+ display:inline-block;border-radius:20px;padding:8px 12px;
+ background:#30445e;font-weight:bold;font-size:12px
 }
-.grid{
- display:grid;grid-template-columns:repeat(2,1fr);gap:10px
-}
-.card{
- background:#17263a;padding:14px;border:1px solid #293d56;
- border-radius:12px;min-width:0
-}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .value{font-size:27px;font-weight:bold;margin:10px 0}
 .unit{font-size:12px;color:#a9b9ce}
-.bar{
- height:10px;background:#30435b;border-radius:10px;overflow:hidden
-}
-.fill{
- height:100%;width:0%;background:#20b8e9;
- transition:width .3s
-}
+.bar{height:10px;background:#34475e;border-radius:10px;overflow:hidden}
+.fill{height:100%;width:0;background:#23b8e9;transition:width .3s}
 button{
- border:0;border-radius:8px;padding:12px 10px;
- margin:4px 2px;font-weight:bold;cursor:pointer
+ border:0;border-radius:8px;padding:12px;margin:4px 2px;
+ font-weight:bold;font-size:13px
 }
-.start{background:#12a875;color:white}
-.stop{background:#e6a23c;color:#171717}
+.start{background:#13a878;color:white}
+.stop{background:#e5a43b;color:#111}
 .emergency{background:#e33;color:white}
-.reset{background:#42648a;color:white}
-.fault{background:#9b72d0;color:white}
+.reset{background:#476b91;color:white}
+.fault{background:#9872d1;color:white}
 .controls{display:flex;flex-wrap:wrap;gap:4px}
-.process{
- display:flex;align-items:center;justify-content:space-between;
- gap:5px;flex-wrap:wrap
-}
+.process{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap}
 .unitbox{
- background:#213c59;border:1px solid #4384ae;
- padding:12px 5px;border-radius:9px;text-align:center;
- flex:1;min-width:75px;font-size:12px
+ background:#203c58;border:1px solid #4684a9;
+ border-radius:8px;padding:12px 8px;text-align:center;
+ flex:1;min-width:85px;font-size:12px
 }
-.arrow{color:#52caff;font-weight:bold}
+.arrow{color:#5bcaff;font-weight:bold}
+.good{color:#42d69a}
+.bad{color:#ff7777}
+.warn{color:#ffc16a}
 .alarm{
- background:#251e29;border-left:4px solid #e8a342;
- padding:12px;border-radius:7px;margin:7px 0;font-size:13px
+ border-left:4px solid #dba342;background:#282532;
+ padding:11px;border-radius:6px;margin:7px 0;font-size:12px
 }
-#history{
- width:100%;height:150px;background:#111e30;
- border-radius:9px;border:1px solid #30435b
-}
-footer{color:#8194ac;font-size:11px;margin-top:20px}
-@media(min-width:650px){
- body{max-width:950px;margin:auto}
- .grid{grid-template-columns:repeat(4,1fr)}
-}
+#trend{width:100%;height:160px;background:#111e30;border-radius:8px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td{padding:9px 5px;border-bottom:1px solid #34445b}
+td:last-child{text-align:right;font-weight:bold}
+footer{font-size:11px;color:#8da0b8;line-height:1.6;margin-top:18px}
+@media(min-width:700px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 </style>
 </head>
 <body>
+<main>
 
 <header>
 <h1>DAIRY PLANT SCADA</h1>
-<p>HTST MILK PASTEURIZATION MONITORING SYSTEM</p>
-<span class="status" id="status">SYSTEM STOPPED</span>
+<p>HTST MILK PASTEURIZATION - PLC CONTROL SIMULATOR</p>
+<span class="status" id="status">SYSTEM IDLE</span>
 </header>
 
 <h2>PROCESS FLOW DIAGRAM</h2>
@@ -89,234 +77,344 @@ footer{color:#8194ac;font-size:11px;margin-top:20px}
  <span class="arrow">→</span>
  <div class="unitbox">FEED<br><b>PUMP</b></div>
  <span class="arrow">→</span>
- <div class="unitbox">HEAT<br><b>EXCHANGER</b></div>
+ <div class="unitbox">HEATING<br><b>SECTION</b></div>
  <span class="arrow">→</span>
  <div class="unitbox">HOLDING<br><b>TUBE</b></div>
+ <span class="arrow">→</span>
+ <div class="unitbox">DIVERSION<br><b>VALVE</b></div>
  <span class="arrow">→</span>
  <div class="unitbox">COOLING<br><b>SECTION</b></div>
  <span class="arrow">→</span>
  <div class="unitbox">PRODUCT<br><b>TANK</b></div>
 </div>
-<p class="unit" id="process">Process: IDLE</p>
+<p id="phase" class="muted">PROCESS: IDLE</p>
 </div>
 
 <h2>LIVE PROCESS PARAMETERS</h2>
 <div class="grid">
-
 <div class="card">
-<small>MILK TEMPERATURE</small>
-<div class="value"><span id="temp">25.0</span>°C</div>
+<small>PASTEURIZATION TEMPERATURE</small>
+<div class="value"><span id="temp">25.0</span> °C</div>
 <div class="bar"><div class="fill" id="tempbar"></div></div>
 <small>Setpoint: 72°C</small>
 </div>
-
 <div class="card">
 <small>FLOW RATE</small>
 <div class="value"><span id="flow">0.0</span></div>
 <span class="unit">L/min</span>
 </div>
-
 <div class="card">
-<small>HOLDING TIME</small>
-<div class="value"><span id="hold">0</span></div>
-<span class="unit">Seconds / 15 seconds</span>
+<small>HOLDING TIMER</small>
+<div class="value"><span id="hold">0</span> sec</div>
 <div class="bar"><div class="fill" id="holdbar"></div></div>
+<small>Required: 15 sec continuous</small>
 </div>
-
 <div class="card">
 <small>PRODUCT TANK LEVEL</small>
 <div class="value"><span id="tank">0</span>%</div>
 <div class="bar"><div class="fill" id="tankbar"></div></div>
 </div>
-
 <div class="card">
 <small>FEED PUMP</small>
 <div class="value" id="pump">OFF</div>
 </div>
-
 <div class="card">
 <small>DIVERSION VALVE</small>
-<div class="value" id="valve">DIVERT</div>
+<div class="value bad" id="valve">DIVERT</div>
 </div>
-
 <div class="card">
 <small>COOLING TEMPERATURE</small>
-<div class="value"><span id="cool">25</span>°C</div>
+<div class="value"><span id="cool">25.0</span>°C</div>
 </div>
-
 <div class="card">
-<small>HEATER STATUS</small>
+<small>HEATER</small>
 <div class="value" id="heater">OFF</div>
 </div>
+</div>
+
+<h2>PLC CONTROL AND INTERLOCKS</h2>
+<div class="card">
+<table>
+<tr><td>Temperature permissive</td><td id="tempOK">NOT READY</td></tr>
+<tr><td>Flow permissive (8–12 L/min)</td><td id="flowOK">NOT READY</td></tr>
+<tr><td>Holding timer complete</td><td id="holdOK">NO</td></tr>
+<tr><td>Emergency stop</td><td id="estop">NORMAL</td></tr>
+<tr><td>Product qualification</td><td id="qualified">NOT QUALIFIED</td></tr>
+</table>
 </div>
 
 <h2>OPERATOR CONTROL PANEL</h2>
 <div class="card">
 <div class="controls">
-<button class="start" onclick="start()">START</button>
-<button class="stop" onclick="stop()">STOP</button>
-<button class="emergency" onclick="emergency()">EMERGENCY STOP</button>
-<button class="reset" onclick="reset()">RESET</button>
-<button class="fault" onclick="testFault()">TEST LOW TEMP</button>
+<button class="start" onclick="startSystem()">START</button>
+<button class="stop" onclick="stopSystem()">STOP</button>
+<button class="emergency" onclick="emergencyStop()">EMERGENCY STOP</button>
+<button class="reset" onclick="resetSystem()">RESET</button>
+<button class="fault" onclick="injectLowTemp()">TEST LOW TEMP</button>
+<button class="fault" onclick="injectLowFlow()">TEST LOW FLOW</button>
 </div>
-<p class="unit">Test controls are for software demonstration only.</p>
+<p class="muted">Fault buttons simulate sensor/process faults. This is an educational simulation.</p>
 </div>
 
 <h2>TEMPERATURE TREND</h2>
 <div class="card">
-<small>Live simulated temperature history</small>
-<svg id="history" viewBox="0 0 320 140"
- preserveAspectRatio="none">
- <path d="M0 20H320 M0 60H320 M0 100H320"
- stroke="#34465c" stroke-width="1" fill="none"/>
- <polyline id="line" points="0,100"
- fill="none" stroke="#31c9ff" stroke-width="2"/>
+<small>Pasteurization temperature history</small>
+<svg id="trend" viewBox="0 0 400 150" preserveAspectRatio="none">
+<path d="M0 25H400 M0 60H400 M0 95H400 M0 130H400"
+stroke="#34465b" fill="none"/>
+<polyline id="graph" points="" fill="none"
+stroke="#26c5f4" stroke-width="2.5"/>
 </svg>
 </div>
 
 <h2>ALARM AND EVENT LOG</h2>
 <div class="card" id="alarms">
-<div class="alarm">System ready. No active alarms.</div>
+<div class="alarm">System initialized. Valve in DIVERT position.</div>
 </div>
 
 <footer>
-Educational software simulation only. Not approved for controlling
-commercial milk pasteurization equipment. Real HTST systems require
-validated temperature, flow, holding time, diversion and safety controls.
+Educational simulation only. The software does not control real equipment.
+A commercial HTST installation requires validated holding-tube residence
+time, calibrated sensors, independent safety circuits, fail-safe valve
+design, legal process validation and appropriate regulatory compliance.
 </footer>
+</main>
 
 <script>
+"use strict";
+
+// SIMULATION SETPOINTS
+const SETPOINT=72;
+const HOLD_SECONDS=15;
+const MIN_FLOW=8;
+const MAX_FLOW=12;
+
 let running=false;
-let emergencyActive=false;
-let faultActive=false;
+let emergency=false;
+let phase="IDLE";
 let temperature=25;
 let cooling=25;
 let holding=0;
 let tank=0;
-let phase="IDLE";
-let history=[];
+let flow=0;
+let lowTempFault=false;
+let lowFlowFault=false;
+let qualified=false;
 let events=[];
+let history=[];
 
 function log(message){
  events.unshift(new Date().toLocaleTimeString()+" - "+message);
- events=events.slice(0,8);
+ events=events.slice(0,12);
  document.getElementById("alarms").innerHTML=
- events.map(x=>'<div class="alarm">'+x+'</div>').join("");
+ events.map(e=>'<div class="alarm">'+e+'</div>').join("");
 }
 
-function start(){
- if(emergencyActive){
-  log("Reset emergency stop before restarting");
+function startSystem(){
+ if(emergency){
+  log("Cannot start: reset emergency stop first");
   return;
  }
+ if(running)return;
  running=true;
  phase="HEATING";
- log("Process started");
+ qualified=false;
+ holding=0;
+ cooling=25;
+ log("PLC: Process started; valve commanded to DIVERT");
 }
 
-function stop(){
+function stopSystem(){
  running=false;
+ qualified=false;
  holding=0;
  phase="IDLE";
- log("Process stopped by operator");
+ log("Operator STOP: Pump stopped and valve commanded to DIVERT");
 }
 
-function emergency(){
+function emergencyStop(){
  running=false;
- emergencyActive=true;
+ emergency=true;
+ qualified=false;
  holding=0;
  phase="EMERGENCY";
- log("EMERGENCY STOP ACTIVATED");
+ log("EMERGENCY STOP: Pump OFF; product route inhibited");
 }
 
-function reset(){
+function resetSystem(){
  running=false;
- emergencyActive=false;
- faultActive=false;
+ emergency=false;
+ qualified=false;
+ lowTempFault=false;
+ lowFlowFault=false;
  temperature=25;
  cooling=25;
  holding=0;
  tank=0;
+ flow=0;
  phase="IDLE";
- log("System reset");
+ log("System reset; valve in DIVERT");
 }
 
-function testFault(){
+function injectLowTemp(){
  if(!running){
-  log("Start system before testing low temperature");
+  log("Start process before low-temperature test");
   return;
  }
- faultActive=true;
+ lowTempFault=true;
  temperature=68;
+ qualified=false;
  holding=0;
- phase="DIVERTING";
- log("LOW TEMPERATURE - PRODUCT DIVERTED");
+ phase="HEATING";
+ log("LOW TEMPERATURE FAULT: DIVERT commanded; timer reset");
+}
+
+function injectLowFlow(){
+ if(!running){
+  log("Start process before low-flow test");
+  return;
+ }
+ lowFlowFault=true;
+ flow=5;
+ qualified=false;
+ holding=0;
+ phase="HEATING";
+ log("LOW FLOW FAULT: DIVERT commanded; timer reset");
 }
 
 function tick(){
- if(running&&!emergencyActive){
+ if(running&&!emergency){
 
-  if(faultActive){
-   phase="DIVERTING";
+  // Simulated process values
+  flow=lowFlowFault?5:10;
+
+  const tempPermissive=temperature>=SETPOINT;
+  const flowPermissive=flow>=MIN_FLOW&&flow<=MAX_FLOW;
+
+  // HEATING: product remains diverted
+  if(phase==="HEATING"){
+   qualified=false;
    holding=0;
-   temperature=Math.min(72,temperature+2);
-   if(temperature>=72){
-    faultActive=false;
+   if(!lowFlowFault){
+    temperature=Math.min(SETPOINT,temperature+2);
+   }
+   if(temperature>=SETPOINT&&flowPermissive){
+    phase="HOLDING";
+    log("Temperature and flow permissives achieved; holding started");
+   }
+  }
+
+  // HOLDING: count only continuous valid seconds
+  else if(phase==="HOLDING"){
+   if(temperature<SETPOINT||!flowPermissive){
+    holding=0;
+    qualified=false;
     phase="HEATING";
-    log("Temperature recovered; reheating");
+    log("Holding interrupted: timer reset; DIVERT commanded");
+   }else{
+    holding++;
+    if(holding>=HOLD_SECONDS){
+     qualified=true;
+     phase="COOLING";
+     log("Holding complete: simulation qualification achieved");
+     log("PLC: Product route commanded");
+    }
    }
   }
-  else if(temperature<72){
-   phase="HEATING";
-   temperature=Math.min(72,temperature+2);
-  }
-  else if(holding<15){
-   phase="HOLDING";
-   holding++;
-  }
-  else{
-   phase="COOLING";
-   cooling=Math.max(5,cooling-3);
-   tank=Math.min(100,tank+1);
-   if(tank>=100){
-    running=false;
-    phase="COMPLETE";
-    log("Simulation cycle completed");
+
+  // COOLING: only qualified product can enter product tank
+  else if(phase==="COOLING"){
+   if(temperature<SETPOINT||!flowPermissive){
+    qualified=false;
+    holding=0;
+    phase="HEATING";
+    log("Process permissive lost: DIVERT commanded");
+   }else{
+    cooling=Math.max(5,cooling-2);
+    tank=Math.min(100,tank+1);
+    if(tank>=100){
+     running=false;
+     phase="COMPLETE";
+     log("Simulation batch completed");
+    }
    }
   }
+
+  // Simulated temperature recovery after fault
+  if(lowTempFault&&!emergency){
+   temperature=Math.min(SETPOINT,temperature+2);
+   if(temperature>=SETPOINT){
+    lowTempFault=false;
+    log("Temperature restored; new holding cycle required");
+   }
+  }
+
+  // Low flow fault stays active until operator resets test
+  // Press RESET to clear the injected fault.
+  flow=lowFlowFault?5:10;
  }
 
- let pump=running&&!emergencyActive;
- let product=running&&!faultActive&&holding>=15&&phase==="COOLING";
-
- document.getElementById("temp").textContent=temperature.toFixed(1);
- document.getElementById("flow").textContent=pump&&!faultActive?"10.0":"0.0";
- document.getElementById("hold").textContent=holding;
- document.getElementById("tank").textContent=tank.toFixed(0);
- document.getElementById("cool").textContent=cooling.toFixed(1);
- document.getElementById("pump").textContent=pump?"ON":"OFF";
- document.getElementById("valve").textContent=product?"PRODUCT":"DIVERT";
- document.getElementById("heater").textContent=
- running&&temperature<72?"ON":"OFF";
- document.getElementById("process").textContent="Process: "+phase;
- document.getElementById("status").textContent=
- emergencyActive?"EMERGENCY":running?"SYSTEM RUNNING":"SYSTEM STOPPED";
-
- document.getElementById("tempbar").style.width=
- Math.min(100,temperature/85*100)+"%";
- document.getElementById("holdbar").style.width=
- holding/15*100+"%";
- document.getElementById("tankbar").style.width=tank+"%";
-
- history.push(140-temperature);
- if(history.length>45)history.shift();
- let points=history.map((v,i)=>
- (i*320/44)+","+(v*0.85+15)).join(" ");
- document.getElementById("line").setAttribute("points",points);
+ render();
 }
 
+function render(){
+ const tempPermissive=temperature>=SETPOINT;
+ const flowPermissive=flow>=MIN_FLOW&&flow<=MAX_FLOW;
+ const productRoute=running&&qualified&&
+  phase==="COOLING"&&!emergency;
+
+ document.getElementById("temp").textContent=temperature.toFixed(1);
+ document.getElementById("flow").textContent=flow.toFixed(1);
+ document.getElementById("hold").textContent=holding;
+ document.getElementById("tank").textContent=tank;
+ document.getElementById("cool").textContent=cooling.toFixed(1);
+ document.getElementById("pump").textContent=running?"ON":"OFF";
+ document.getElementById("valve").textContent=
+  productRoute?"PRODUCT":"DIVERT";
+ document.getElementById("valve").className=
+  "value "+(productRoute?"good":"bad");
+ document.getElementById("heater").textContent=
+  running&&temperature<SETPOINT?"ON":"OFF";
+
+ document.getElementById("phase").textContent="PROCESS: "+phase;
+ document.getElementById("status").textContent=
+  emergency?"EMERGENCY STOP":
+  running?"SYSTEM RUNNING":"SYSTEM "+phase;
+
+ document.getElementById("tempbar").style.width=
+  Math.min(100,temperature/85*100)+"%";
+ document.getElementById("holdbar").style.width=
+  holding/HOLD_SECONDS*100+"%";
+ document.getElementById("tankbar").style.width=tank+"%";
+
+ setIndicator("tempOK",tempPermissive);
+ setIndicator("flowOK",flowPermissive);
+ setIndicator("holdOK",holding>=HOLD_SECONDS);
+ setIndicator("qualified",qualified);
+ document.getElementById("estop").textContent=
+  emergency?"ACTIVE":"NORMAL";
+ document.getElementById("estop").className=
+  emergency?"bad":"good";
+
+ history.push(temperature);
+ if(history.length>55)history.shift();
+
+ const points=history.map((v,i)=>{
+  const x=i*400/54;
+  const y=135-(v-20)*1.45;
+  return x+","+Math.max(5,Math.min(140,y));
+ }).join(" ");
+ document.getElementById("graph").setAttribute("points",points);
+}
+
+function setIndicator(id,ok){
+ const el=document.getElementById(id);
+ el.textContent=ok?"OK":"NOT READY";
+ el.className=ok?"good":"bad";
+}
+
+render();
 setInterval(tick,1000);
-tick();
 </script>
 </body>
 </html>
