@@ -143,7 +143,25 @@ footer{font-size:11px;color:#8da0b8;line-height:1.6;margin-top:18px}
 </table>
 </div>
 
-<h2>OPERATOR CONTROL PANEL</h2>
+ <h2>INDUSTRIAL SENSOR MONITORING</h2>
+<div class="card">
+<table>
+<tr>
+<td>Temperature sensor (RTD)</td>
+<td id="tempSensor">HEALTHY</td>
+</tr>
+<tr>
+<td>Flow meter</td>
+<td id="flowSensor">HEALTHY</td>
+</tr>
+<tr>
+<td>Tank level sensor</td>
+<td id="levelSensor">HEALTHY</td>
+</tr>
+</table>
+</div>
+
+ <h2>OPERATOR CONTROL PANEL</h2>
 <div class="card">
 <div class="controls">
 <button class="start" onclick="startSystem()">START</button>
@@ -152,6 +170,17 @@ footer{font-size:11px;color:#8da0b8;line-height:1.6;margin-top:18px}
 <button class="reset" onclick="resetSystem()">RESET</button>
 <button class="fault" onclick="injectLowTemp()">TEST LOW TEMP</button>
 <button class="fault" onclick="injectLowFlow()">TEST LOW FLOW</button>
+<button class="fault" onclick="injectTempSensorFailure()">
+TEST TEMP SENSOR
+</button>
+
+<button class="fault" onclick="injectFlowSensorFailure()">
+TEST FLOW SENSOR
+</button>
+
+<button class="fault" onclick="injectLevelSensorFailure()">
+TEST LEVEL SENSOR
+</button>
 </div>
 <p class="muted">Fault buttons simulate sensor/process faults. This is an educational simulation.</p>
 </div>
@@ -199,6 +228,9 @@ let tank=0;
 let flow=0;
 let lowTempFault=false;
 let lowFlowFault=false;
+let tempSensorFault=false;
+let flowSensorFault=false;
+let levelSensorFault=false;
 let qualified=false;
 let events=[];
 let history=[];
@@ -247,6 +279,9 @@ function resetSystem(){
  qualified=false;
  lowTempFault=false;
  lowFlowFault=false;
+ tempSensorFault=false;
+flowSensorFault=false;
+levelSensorFault=false;
  temperature=25;
  cooling=25;
  holding=0;
@@ -281,8 +316,27 @@ function injectLowFlow(){
  phase="HEATING";
  log("LOW FLOW FAULT: DIVERT commanded; timer reset");
 }
+function injectTempSensorFailure(){
+ tempSensorFault=true;
+ qualified=false;
+ holding=0;
+ phase=running?"HEATING":phase;
+ log("RTD SENSOR FAILURE: Product route inhibited");
+}
 
-function tick(){
+function injectFlowSensorFailure(){
+ flowSensorFault=true;
+ qualified=false;
+ holding=0;
+ phase=running?"HEATING":phase;
+ log("FLOW SENSOR FAILURE: Product route inhibited");
+}
+
+function injectLevelSensorFailure(){
+ levelSensorFault=true;
+ log("LEVEL SENSOR FAILURE: Tank measurement unavailable");
+}
+ function tick(){
  if(running&&!emergency){
 
   // Simulated process values
@@ -298,7 +352,7 @@ function tick(){
    if(!lowFlowFault){
     temperature=Math.min(SETPOINT,temperature+2);
    }
-   if(temperature>=SETPOINT&&flowPermissive){
+   if(tempPermissive&&flowPermissive){
     phase="HOLDING";
     log("Temperature and flow permissives achieved; holding started");
    }
@@ -306,7 +360,7 @@ function tick(){
 
   // HOLDING: count only continuous valid seconds
   else if(phase==="HOLDING"){
-   if(temperature<SETPOINT||!flowPermissive){
+   if(!tempPermissive||!flowPermissive){
     holding=0;
     qualified=false;
     phase="HEATING";
@@ -324,7 +378,7 @@ function tick(){
 
   // COOLING: only qualified product can enter product tank
   else if(phase==="COOLING"){
-   if(temperature<SETPOINT||!flowPermissive){
+   if(!tempPermissive||!flowPermissive||levelSensorFault){
     qualified=false;
     holding=0;
     phase="HEATING";
@@ -351,20 +405,31 @@ function tick(){
 
   // Low flow fault stays active until operator resets test
   // Press RESET to clear the injected fault.
-  flow=lowFlowFault?5:10;
+  flow=flowSensorFault?0:(lowFlowFault?5:10);
  }
  if(!running||emergency) flow=0;
  render();
 }
 
 function render(){
- const tempPermissive=temperature>=SETPOINT;
- const flowPermissive=flow>=MIN_FLOW&&flow<=MAX_FLOW;
- const productRoute=running&&qualified&&
-  phase==="COOLING"&&!emergency;
+ const tempPermissive=
+ !tempSensorFault && temperature>=SETPOINT;
 
- document.getElementById("temp").textContent=temperature.toFixed(1);
- document.getElementById("flow").textContent=flow.toFixed(1);
+const flowPermissive=
+ !flowSensorFault &&
+ flow>=MIN_FLOW && flow<=MAX_FLOW;
+ const productRoute=running&&qualified&&
+ phase==="COOLING"&&!emergency&&
+ !tempSensorFault&&!flowSensorFault&&!levelSensorFault;
+
+ document.getElementById("temp").textContent=
+ tempSensorFault?"SENSOR FAULT":temperature.toFixed(1);
+
+document.getElementById("flow").textContent=
+ flowSensorFault?"SENSOR FAULT":flow.toFixed(1);
+
+document.getElementById("tank").textContent=
+ levelSensorFault?"SENSOR FAULT":tank;
  document.getElementById("hold").textContent=holding;
  document.getElementById("tank").textContent=tank;
  document.getElementById("cool").textContent=cooling.toFixed(1);
@@ -391,6 +456,9 @@ function render(){
  setIndicator("flowOK",flowPermissive);
  setIndicator("holdOK",holding>=HOLD_SECONDS);
  setIndicator("qualified",qualified);
+ setIndicator("tempSensor",!tempSensorFault);
+ setIndicator("flowSensor",!flowSensorFault);
+ setIndicator("levelSensor",!levelSensorFault);
  document.getElementById("estop").textContent=
   emergency?"ACTIVE":"NORMAL";
  document.getElementById("estop").className=
